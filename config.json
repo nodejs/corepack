@@ -38,7 +38,7 @@
       }
     },
     "pnpm": {
-      "default": "12.23.0+sha1.19103566e8bfb8722b0e441b9abd16ac7ccfa134",
+      "default": "12.26.0+sha1.2f2ae4cedb67e2e472f4fb52a4394613e026315c",
       "fetchLatestFrom": {
         "type": "npm",
         "package": "pnpm"
