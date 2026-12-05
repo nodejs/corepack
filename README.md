@@ -359,6 +359,12 @@ same major line. Should you need to upgrade to a new major, use an explicit
   environment variables are required and as plain text. If you want to send an
   empty password, explicitly set `COREPACK_NPM_PASSWORD` to an empty string.
 
+  `COREPACK_NPM_TOKEN`, `COREPACK_NPM_USERNAME`, and `COREPACK_NPM_PASSWORD`
+  are only sent to the origin of `COREPACK_NPM_REGISTRY` (or the default
+  registry). If a `.corepack.env` file sets `COREPACK_NPM_REGISTRY` while any
+  of those credentials is set in your environment, Corepack refuses to run
+  unless `COREPACK_NPM_REGISTRY` is also set in your environment.
+
 - `COREPACK_ON_UNVERIFIED_DOWNLOAD` can be set to:
   - `warn` (case insensitive): attempting to download an unsigned version without
     providing a hash will emit a warning to stderr.
