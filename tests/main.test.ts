@@ -1474,6 +1474,62 @@ it(`should use COREPACK_NPM_REGISTRY from .corepack.env for "corepack use" comma
   });
 });
 
+it(`should refuse COREPACK_NPM_REGISTRY from .corepack.env if token or password is set in env`, async () => {
+  process.env.COREPACK_ENABLE_NETWORK = `0`;
+  process.env.COREPACK_NPM_TOKEN = `0`;
+  process.env.COREPACK_NPM_USERNAME = `0`;
+
+  await xfs.mktempPromise(async cwd => {
+    await xfs.writeJsonPromise(ppath.join(cwd, `package.json` as Filename), {});
+
+    // Set COREPACK_NPM_REGISTRY in .corepack.env
+    await xfs.writeFilePromise(ppath.join(cwd, `.corepack.env` as Filename), `COREPACK_NPM_REGISTRY=http://custom-registry.example.com\n`);
+
+    await expect(runCli(cwd, [`use`, `pnpm`])).resolves.toMatchObject({
+      stderr: ``,
+      stdout: expect.stringContaining(`which would receive the value of COREPACK_NPM_TOKEN, COREPACK_NPM_USERNAME from your environment`),
+      exitCode: 1,
+    });
+    process.env.COREPACK_NPM_TOKEN = ``;
+    await expect(runCli(cwd, [`use`, `pnpm`])).resolves.toMatchObject({
+      stderr: ``,
+      stdout: expect.stringContaining(`which would receive the value of COREPACK_NPM_USERNAME from your environment`),
+      exitCode: 1,
+    });
+    process.env.COREPACK_NPM_USERNAME = ``;
+    await expect(runCli(cwd, [`use`, `pnpm`])).resolves.toMatchObject({
+      stderr: ``,
+      stdout: expect.stringContaining(`Network access disabled by the environment`),
+      exitCode: 1,
+    });
+  });
+});
+
+it(`should accept COREPACK_NPM_REGISTRY if set in both env and .corepack.env`, async () => {
+  process.env.COREPACK_ENABLE_NETWORK = `0`;
+  process.env.COREPACK_NPM_TOKEN = `0`;
+  process.env.COREPACK_NPM_USERNAME = `0`;
+
+  await xfs.mktempPromise(async cwd => {
+    await xfs.writeJsonPromise(ppath.join(cwd, `package.json` as Filename), {});
+
+    // Set COREPACK_NPM_REGISTRY in .corepack.env
+    await xfs.writeFilePromise(ppath.join(cwd, `.corepack.env` as Filename), `COREPACK_NPM_REGISTRY=http://custom-registry.example.com\n`);
+
+    await expect(runCli(cwd, [`use`, `pnpm`])).resolves.toMatchObject({
+      stderr: ``,
+      stdout: expect.stringContaining(`which would receive the value of COREPACK_NPM_TOKEN, COREPACK_NPM_USERNAME from your environment`),
+      exitCode: 1,
+    });
+    process.env.COREPACK_NPM_REGISTRY = `http://custom-registry.example.com`;
+    await expect(runCli(cwd, [`use`, `pnpm`])).resolves.toMatchObject({
+      stderr: ``,
+      stdout: expect.stringContaining(`Network access disabled by the environment`),
+      exitCode: 1,
+    });
+  });
+});
+
 it(`should use closest .corepack.env`, async () => {
   process.env.COREPACK_ENABLE_NETWORK = `0`;
   process.env.DEBUG = `corepack`;

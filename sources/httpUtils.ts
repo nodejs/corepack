@@ -15,8 +15,10 @@ async function fetch(input: string | URL, init?: RequestInit) {
 
   let headers = init?.headers;
 
-  const username: string | undefined = input.username || process.env.COREPACK_NPM_USERNAME;
-  const password: string | undefined = input.password || process.env.COREPACK_NPM_PASSWORD;
+  const isRegistryRequest = input.origin === URL.parse(process.env.COREPACK_NPM_REGISTRY || DEFAULT_NPM_REGISTRY_URL)?.origin;
+
+  const username: string | undefined = input.username || (isRegistryRequest ? process.env.COREPACK_NPM_USERNAME : undefined);
+  const password: string | undefined = input.password || (isRegistryRequest ? process.env.COREPACK_NPM_PASSWORD : undefined);
 
   if (username || password) {
     headers =  {
@@ -27,9 +29,7 @@ async function fetch(input: string | URL, init?: RequestInit) {
     input.username = input.password = ``;
   }
 
-  const registry = process.env.COREPACK_NPM_TOKEN && new URL(process.env.COREPACK_NPM_REGISTRY || DEFAULT_NPM_REGISTRY_URL);
-
-  if (registry && input.origin === registry.origin) {
+  if (process.env.COREPACK_NPM_TOKEN && isRegistryRequest) {
     headers =  {
       ...headers,
       authorization: `Bearer ${process.env.COREPACK_NPM_TOKEN}`,
