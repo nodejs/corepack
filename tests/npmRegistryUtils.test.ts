@@ -59,6 +59,16 @@ describe(`npm registry utils fetchAsJson`, () => {
     }});
   });
 
+  it(`does not add authorization header if COREPACK_NPM_TOKEN is an empty string`, async () => {
+    // `process.env` is reset after each tests in setupTests.js.
+    process.env.COREPACK_NPM_TOKEN = ``;
+
+    await fetchAsJson(`package-name`);
+
+    expect(httpFetchAsJson).toHaveBeenCalled();
+    expect(httpFetchAsJson).lastCalledWith(`${DEFAULT_NPM_REGISTRY_URL}/package-name`, {headers: DEFAULT_HEADERS});
+  });
+
   it(`only adds authorization header with bearer token if COREPACK_NPM_TOKEN and COREPACK_NPM_USERNAME are set`, async () => {
     // `process.env` is reset after each tests in setupTests.js.
     process.env.COREPACK_NPM_TOKEN = `foo`;

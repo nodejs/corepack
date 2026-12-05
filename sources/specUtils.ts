@@ -170,6 +170,8 @@ export type LoadSpecResult =
     | {type: `NoSpec`, target: string, envFilePath?: string, devEnginesValue?: DevEngineDependency}
     | FoundSpecResult;
 
+const NPM_CREDENTIALS_ENV_VARS = [`COREPACK_NPM_TOKEN`, `COREPACK_NPM_USERNAME`, `COREPACK_NPM_PASSWORD`] as const;
+
 async function loadEnvFileIfExists(cwd: string): Promise<{env: LocalEnvFile, path: string} | void> {
   const envFilePath = path.resolve(cwd, process.env.COREPACK_ENV_FILE ?? `.corepack.env`);
   if (process.env.COREPACK_ENV_FILE == `0`) {
@@ -177,20 +179,30 @@ async function loadEnvFileIfExists(cwd: string): Promise<{env: LocalEnvFile, pat
     return void 0;
   }
   debugUtils.log(`Checking ${envFilePath}`);
+  let envFromLocalFile: ReturnType<typeof parseEnv>;
   try {
-    const localEnv = {
-      ...Object.fromEntries(Object.entries(parseEnv(await fs.promises.readFile(envFilePath, `utf8`))).filter(e => e[0].startsWith(`COREPACK_`))),
-      ...process.env,
-    };
-    debugUtils.log(`Successfully loaded env file found at ${envFilePath}`);
-    return {env: localEnv, path: envFilePath};
+    envFromLocalFile = parseEnv(await fs.promises.readFile(envFilePath, `utf8`));
   } catch (err) {
     if ((err as NodeError)?.code !== `ENOENT`)
       throw err;
 
     debugUtils.log(`No env file found at ${envFilePath}`);
+    return void 0;
   }
-  return void 0;
+
+  if (envFromLocalFile.COREPACK_NPM_REGISTRY && !Object.hasOwn(process.env, `COREPACK_NPM_REGISTRY`)) {
+    const exposedCredentials = NPM_CREDENTIALS_ENV_VARS.filter(name => process.env[name]).join(`, `);
+    if (exposedCredentials) {
+      throw new UsageError(`${envFilePath} sets COREPACK_NPM_REGISTRY=${envFromLocalFile.COREPACK_NPM_REGISTRY}, which would receive the value of ${exposedCredentials} from your environment. If you trust this registry, set COREPACK_NPM_REGISTRY to the same value in your environment. Otherwise, set ${exposedCredentials} to an empty string.`);
+    }
+  }
+
+  const localEnv = {
+    ...Object.fromEntries(Object.entries(envFromLocalFile).filter(e => e[0].startsWith(`COREPACK_`))),
+    ...process.env,
+  };
+  debugUtils.log(`Successfully loaded env file found at ${envFilePath}`);
+  return {env: localEnv, path: envFilePath};
 }
 
 export async function loadSpecAndEnv(initialCwd: string, {envOnly} = {envOnly: false}): Promise<LoadSpecResult> {

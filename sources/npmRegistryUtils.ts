@@ -24,7 +24,7 @@ export async function fetchAsJson(packageName: string, version?: string) {
 
   const headers = {...DEFAULT_HEADERS};
 
-  if (`COREPACK_NPM_TOKEN` in process.env) {
+  if (process.env.COREPACK_NPM_TOKEN) {
     headers.authorization = `Bearer ${process.env.COREPACK_NPM_TOKEN}`;
   } else if (`COREPACK_NPM_USERNAME` in process.env
           && `COREPACK_NPM_PASSWORD` in process.env) {

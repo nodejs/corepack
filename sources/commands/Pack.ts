@@ -62,7 +62,7 @@ export class PackCommand extends BaseCommand {
       this.context.stdout.write(`Packing the selected tools in ${path.basename(outputPath)}...\n`);
     }
 
-    const {create: tarC} = await import(`tar/create`);
+    const {create: tarC} = await import(`tar`);
 
     // Recreate the folder in case it was deleted somewhere else:
     await mkdir(baseInstallFolder, {recursive: true});
