@@ -23,6 +23,27 @@ beforeEach(async () => {
   };
 });
 
+describe(`global help`, () => {
+  it.each([{args: []}, {args: [`--help`]}, {args: [`-h`]}])(`documents direct package manager commands for $args`, async ({args}) => {
+    const result = await runCli(npath.toPortablePath(process.cwd()), args);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toBe(``);
+    expect(result.stdout).toContain(`corepack <binary>[@<version>] [...args]`);
+    expect(result.stdout).toContain(`npm, npx, pnpm, pnpx, yarn, yarnpkg`);
+    expect(result.stdout).toContain(`corepack pnpm install`);
+  });
+
+  it(`keeps command-specific help focused on that command`, async () => {
+    const result = await runCli(npath.toPortablePath(process.cwd()), [`up`, `--help`]);
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toBe(``);
+    expect(result.stdout).toContain(`Update the package manager used in the current project`);
+    expect(result.stdout).not.toContain(`corepack <binary>`);
+  });
+});
+
 describe(`should refuse to download a package manager if the hash doesn't match`, () => {
   it(`the one defined in "devEngines.packageManager" field`, async () => {
     await xfs.mktempPromise(async cwd => {

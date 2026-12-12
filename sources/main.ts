@@ -21,6 +21,20 @@ export type Context = BaseContext & CustomContext;
 
 const {version: corepackVersion} = pJSON;
 
+class CorepackCli extends Cli<Context> {
+  usage(...args: Parameters<Cli<Context>[`usage`]>) {
+    const usage = super.usage(...args);
+    if (args[0] != null)
+      return usage;
+
+    return `${usage}\nPackage manager commands\n\n` +
+      `  corepack <binary>[@<version>] [...args]\n` +
+      `    Run a package manager command without installing its shims.\n\n` +
+      `    Available binaries: npm, npx, pnpm, pnpx, yarn, yarnpkg.\n` +
+      `    For example: corepack pnpm install\n`;
+  }
+}
+
 function getPackageManagerRequestFromCli(parameter: string | undefined, engine: Engine): PackageManagerRequest | null {
   if (!parameter)
     return null;
@@ -53,7 +67,7 @@ export async function runMain(argv: Array<string>) {
 
   if (!request) {
     // If the first argument doesn't match any supported package manager, we fallback to the standard Corepack CLI
-    const cli = new Cli({
+    const cli = new CorepackCli({
       binaryLabel: `Corepack`,
       binaryName: `corepack`,
       binaryVersion: corepackVersion,
