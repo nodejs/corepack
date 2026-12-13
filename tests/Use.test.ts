@@ -17,6 +17,71 @@ beforeEach(async () => {
 });
 
 describe(`UseCommand`, () => {
+  describe(`when the network is disabled`, () => {
+    it.each([`yarn`, `yarn@`])(`uses the selected default for %s, even with a newer cached version`, async pattern => {
+      await xfs.mktempPromise(async cwd => {
+        await xfs.writeJsonPromise(ppath.join(cwd, `package.json`), {license: `MIT`});
+        expect((await runCli(cwd, [`install`, `-g`, `yarn@1.22.4`])).exitCode).toBe(0);
+        await expect(runCli(cwd, [`install`, `-g`, `--cache-only`, `yarn@2.4.3`])).resolves.toMatchObject({exitCode: 0});
+        process.env.COREPACK_ENABLE_NETWORK = `0`;
+
+        await expect(runCli(cwd, [`use`, pattern])).resolves.toMatchObject({exitCode: 0, stderr: ``});
+        await expect(xfs.readJsonPromise(ppath.join(cwd, `package.json`))).resolves.toMatchObject({
+          packageManager: expect.stringMatching(/^yarn@1\.22\.4\+sha512\./),
+        });
+      });
+    });
+
+    it(`reads the offline setting from .corepack.env before selecting the default`, async () => {
+      await xfs.mktempPromise(async cwd => {
+        await xfs.writeJsonPromise(ppath.join(cwd, `package.json`), {license: `MIT`});
+        expect((await runCli(cwd, [`install`, `-g`, `yarn@1.22.4`])).exitCode).toBe(0);
+        await xfs.writeFilePromise(ppath.join(cwd, `.corepack.env`), `COREPACK_ENABLE_NETWORK=0\n`);
+
+        await expect(runCli(cwd, [`use`, `yarn`])).resolves.toMatchObject({exitCode: 0, stderr: ``});
+        await expect(xfs.readJsonPromise(ppath.join(cwd, `package.json`))).resolves.toMatchObject({
+          packageManager: expect.stringMatching(/^yarn@1\.22\.4\+sha512\./),
+        });
+      });
+    });
+
+    it.each([`yarn@*`, `yarn@latest`])(`does not replace the explicit request %s with the default`, async pattern => {
+      await xfs.mktempPromise(async cwd => {
+        const manifest = {license: `MIT`};
+        await xfs.writeJsonPromise(ppath.join(cwd, `package.json`), manifest);
+        expect((await runCli(cwd, [`install`, `-g`, `yarn@1.22.4`])).exitCode).toBe(0);
+        process.env.COREPACK_ENABLE_NETWORK = `0`;
+
+        await expect(runCli(cwd, [`use`, pattern])).resolves.toMatchObject({
+          exitCode: 1,
+          stdout: expect.stringContaining(`Network access disabled`),
+        });
+        await expect(xfs.readJsonPromise(ppath.join(cwd, `package.json`))).resolves.toEqual(manifest);
+      });
+    });
+
+    it(`keeps exact cached version requests working`, async () => {
+      await xfs.mktempPromise(async cwd => {
+        await xfs.writeJsonPromise(ppath.join(cwd, `package.json`), {license: `MIT`});
+        expect((await runCli(cwd, [`install`, `-g`, `yarn@1.22.4`])).exitCode).toBe(0);
+        process.env.COREPACK_ENABLE_NETWORK = `0`;
+
+        await expect(runCli(cwd, [`use`, `yarn@1.22.4`])).resolves.toMatchObject({exitCode: 0, stderr: ``});
+      });
+    });
+
+    it(`does not change the manifest when the default is not cached`, async () => {
+      await xfs.mktempPromise(async cwd => {
+        const manifest = {license: `MIT`};
+        await xfs.writeJsonPromise(ppath.join(cwd, `package.json`), manifest);
+        process.env.COREPACK_ENABLE_NETWORK = `0`;
+
+        await expect(runCli(cwd, [`use`, `yarn`])).resolves.toMatchObject({exitCode: 1});
+        await expect(xfs.readJsonPromise(ppath.join(cwd, `package.json`))).resolves.toEqual(manifest);
+      });
+    });
+  });
+
   describe(`should set the package manager in the current project`, () => {
     it(`With an existing 'packageManager' field`, async () => {
       await xfs.mktempPromise(async cwd => {
