@@ -1,5 +1,7 @@
 import {Command, Option, UsageError} from 'clipanion';
 
+import {isSupportedPackageManager}   from '../types.ts';
+
 import {BaseCommand}                 from './Base.ts';
 
 export class UseCommand extends BaseCommand {
@@ -13,6 +15,9 @@ export class UseCommand extends BaseCommand {
       When run, this command will retrieve the latest release matching the
       provided descriptor, assign it to the project's package.json file, and
       automatically perform an install.
+
+      When network access is disabled, omitting the version selects the
+      package manager's configured default instead of querying the registry.
     `,
     examples: [[
       `Configure the project to use the latest Yarn release`,
@@ -26,6 +31,11 @@ export class UseCommand extends BaseCommand {
     const [descriptor] = await this.resolvePatternsToDescriptors({
       patterns: [this.pattern],
     });
+
+    if (process.env.COREPACK_ENABLE_NETWORK === `0`
+      && (this.pattern === descriptor.name || this.pattern === `${descriptor.name}@`)
+      && isSupportedPackageManager(descriptor.name))
+      descriptor.range = await this.context.engine.getDefaultVersion(descriptor.name);
 
     const resolved = await this.context.engine.resolveDescriptor(descriptor, {allowTags: true, useCache: false});
     if (resolved === null)

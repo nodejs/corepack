@@ -277,6 +277,10 @@ When run, this command will retrieve the latest release matching the provided
 descriptor, assign it to the project's `package.json` file, and automatically
 perform an install.
 
+When `COREPACK_ENABLE_NETWORK=0`, omitting the version uses the package manager's
+configured default version, which must already be cached. Explicit tags and ranges
+still require registry access.
+
 Corepack locates the project manifest by searching the current directory and
 traversing parent directories until a `package.json` is found. In a monorepo or
 workspace structure, it searches upwards for an existing `package.json` that
