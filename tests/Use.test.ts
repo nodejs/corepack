@@ -150,6 +150,36 @@ describe(`UseCommand`, () => {
     });
   });
 
+  it(`should ignore Yarn 1 unsupported Node.js version warning`, async () => {
+    await xfs.mktempPromise(async cwd => {
+      const preload = ppath.join(cwd, `fake-node-version.cjs`);
+      await xfs.writeFilePromise(preload, [
+        `Object.defineProperty(process, 'version', {get() { return 'v27.0.0-alpha.0.4.0'; }, configurable: true});`,
+        `const v = { ...process.versions, node: '27.0.0-alpha.0.4.0' };`,
+        `Object.defineProperty(process, 'versions', {get() { return v; }, configurable: true});`,
+        ``,
+      ].join(`\n`));
+
+      const nodeArgs = [`--require`, npath.fromPortablePath(preload)];
+
+      await xfs.writeJsonPromise(ppath.join(cwd, `package.json`), {
+        packageManager: `yarn@1.0.0`,
+        license: `MIT`,
+      });
+
+      await expect(runCli(cwd, [`use`, `yarn@1.22.4`], false, nodeArgs)).resolves.toMatchObject({
+        exitCode: 0,
+        stderr: ``,
+      });
+
+      await expect(runCli(cwd, [`yarn`, `--version`], false, nodeArgs)).resolves.toMatchObject({
+        exitCode: 0,
+        stdout: `1.22.4\n`,
+        stderr: ``,
+      });
+    });
+  });
+
   describe(`should not care if packageManager is set to an invalid value`, () => {
     for (const {description, packageManager} of [
       {
