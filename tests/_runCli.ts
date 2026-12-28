@@ -28,10 +28,16 @@ export async function runCli(cwd: PortablePath, argv: Array<string>, withCustomR
     });
 
     child.on(`close`, exitCode => {
+      // Ignore Yarn 1.x Node compatibility warnings on pre-release Node.js versions
+      const stderr = Buffer.concat(err).toString().replace(
+        /^warning You are using Node "[^"]+" which is not supported and may encounter bugs or unexpected behavior\. Yarn supports the following semver range: "[^"]+"\n ?/,
+        ``,
+      );
+
       resolve({
         exitCode,
         stdout: Buffer.concat(out).toString(),
-        stderr: Buffer.concat(err).toString(),
+        stderr,
       });
     });
   });

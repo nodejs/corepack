@@ -50,6 +50,7 @@ jobs:
           - 22
           - 24
           - 26
+          - 27
         platform:
           - ubuntu-latest
           - macos-latest
@@ -65,6 +66,7 @@ jobs:
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
           node-version: ${{matrix.node}}.x
+          allow-alpha: true
         env:
           SKIP_YARN_COREPACK_CHECK: 1
 
