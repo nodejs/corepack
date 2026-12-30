@@ -1191,7 +1191,7 @@ __metadata:
     eslint: "npm:^10.8.1"
     semver: "npm:^7.6.3"
     supports-color: "npm:^11.0.0"
-    tar: "npm:^8.1.3"
+    tar: "npm:^8.2.2"
     typescript: "npm:^5.7.3"
     v8-compile-cache: "npm:^2.3.0"
     vitest: "npm:^4.0.5"
@@ -3329,10 +3329,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tar@npm:^8.1.3":
-  version: 8.1.3
-  resolution: "tar@npm:8.1.3"
-  checksum: 10c0/e0461b34a76dbba5501636d7f2b3bbc60e0e0310fb21927f7e9710ab0dc65d26d429e767c8170d6e026b91a8d97fef14e23aed28c200ccb457f64eab4aca9666
+"tar@npm:^8.2.2":
+  version: 8.2.2
+  resolution: "tar@npm:8.2.2"
+  checksum: 10c0/9a1e16ef4807cdb84dba9629dd55a23fa96fb1031cc2f6a51df464b58fe70a330c5d7cf9dd52fdd64948a2c996ca1dd7f4373247906637462b1e70f6572a29ba
   languageName: node
   linkType: hard
 
